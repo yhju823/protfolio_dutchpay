@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f3ead6;
+  --paper-2: #efe4cc;
+  --ink: #211c14;
+  --ink-dim: #9a8f78;
+  --line: #c9bda0;
+  --stamp: #d8402f;
+  --stamp-d: #a72c1e;
+  --seal: #2f7d5b;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-card: 4px;
+  --shadow: 0 10px 0 rgba(33, 28, 20, 0.08);
+  --bg: var(--paper);
+  --surface: var(--paper);
+  --surface-2: var(--paper-2);
+  --text: var(--ink);
+  --text-dim: var(--ink-dim);
+  --gold: var(--stamp);
+  --gold-deep: var(--stamp-d);
+  --mint: var(--seal);
+  --coral: var(--stamp);
+  --font-pretendard-fallback: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display-fallback: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono-fallback: "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 50% -12%, rgba(216, 64, 47, 0.12), transparent 18rem),
+    linear-gradient(90deg, rgba(33, 28, 20, 0.04) 1px, transparent 1px),
+    linear-gradient(180deg, var(--paper) 0%, #f8f0df 44%, var(--paper-2) 100%);
+  background-size: auto, 10px 10px, auto;
+  color: var(--text);
+  font-family: var(--font-pretendard), var(--font-pretendard-fallback);
+  letter-spacing: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+input,
+select {
+  min-height: 44px;
+}
+
+.display-font {
+  font-family: var(--font-mono), var(--font-mono-fallback);
+}
+
+.brand-font {
+  font-family: var(--font-display), var(--font-display-fallback);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 18px 16px 104px;
+  border-left: 1px dotted rgba(33, 28, 20, 0.18);
+  border-right: 1px dotted rgba(33, 28, 20, 0.18);
+}
+
+.card {
+  border: 0;
+  border-top: 1px dashed var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.focus-ring:focus-visible {
+  outline: 3px solid rgba(216, 64, 47, 0.35);
+  outline-offset: 2px;
+}
+
+.receipt-cut {
+  background-image: linear-gradient(90deg, var(--line) 50%, transparent 50%);
+  background-size: 10px 1px;
+  background-repeat: repeat-x;
+}
+
+.stamp-button {
+  border: 2px solid var(--stamp);
+  background: var(--stamp);
+  color: var(--paper);
+  box-shadow: 0 5px 0 var(--stamp-d);
+  transform: translateY(0);
+}
+
+.stamp-button:active {
+  box-shadow: 0 2px 0 var(--stamp-d);
+  transform: translateY(3px);
+}
