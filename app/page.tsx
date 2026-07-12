@@ -7,6 +7,7 @@ import { MemberList } from "@/components/member/MemberList";
 import { ResultSheet } from "@/components/result/ResultSheet";
 import { RoundTabs } from "@/components/round/RoundTabs";
 import { SettleOptions } from "@/components/settle/SettleOptions";
+import { MakerFooter } from "@/components/ui/MakerFooter";
 import { calculateAll } from "@/lib/settlement/calculate";
 import { formatKRW } from "@/lib/format";
 import { useSettlementStore } from "@/store/useSettlementStore";
@@ -32,6 +33,7 @@ export default function Home() {
           <div className="card h-56 animate-pulse" />
           <div className="card h-32 animate-pulse" />
         </div>
+        <MakerFooter className="mt-8" />
       </main>
     );
   }
@@ -100,6 +102,10 @@ export default function Home() {
           </motion.section>
         ))}
       </motion.div>
+
+      <footer className="mt-8 border-t border-dashed border-[color:var(--line)] pt-4">
+        <MakerFooter />
+      </footer>
 
       <ResultSheet result={result} />
     </main>

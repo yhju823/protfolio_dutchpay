@@ -6,13 +6,6 @@ import { Sheet } from "@/components/ui/Sheet";
 import { TextInput } from "@/components/ui/TextInput";
 import { useSettlementStore } from "@/store/useSettlementStore";
 
-const weightOptions = [
-  { label: "불참", value: 0 },
-  { label: "조금", value: 0.5 },
-  { label: "기본", value: 1 },
-  { label: "많이", value: 1.5 },
-];
-
 export function MemberList() {
   const { rounds, activeRoundId, addMember, removeMember, updateMember } = useSettlementStore();
   const round = rounds.find((item) => item.id === activeRoundId) ?? rounds[0];
@@ -38,25 +31,7 @@ export function MemberList() {
                 ×
               </Button>
             </div>
-            <div className="grid gap-3">
-              <label>
-                <span className="mb-2 block text-xs font-semibold text-[color:var(--ink-dim)]">먹은 정도</span>
-                <div className="grid grid-cols-4 gap-1">
-                  {weightOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      className={`focus-ring rounded-full border px-1 text-xs font-bold ${
-                        member.weight === option.value
-                          ? "border-[color:var(--ink)] bg-[color:var(--ink)] text-[color:var(--paper)]"
-                          : "border-[color:var(--line)] text-[color:var(--ink-dim)]"
-                      }`}
-                      onClick={() => updateMember(round.id, member.id, { weight: option.value })}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </label>
+            <div>
               <NumberInput
                 label="이 사람만 낼 금액"
                 value={member.extra}

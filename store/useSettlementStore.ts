@@ -18,6 +18,30 @@ const initialMembers: Member[] = [
 const firstRoundId = "round-1";
 const fixedRoundUnit = 10;
 
+function renumberRounds(rounds: Round[]): Round[] {
+  return rounds.map((round, index) => ({
+    ...round,
+    name: `${index + 1}차`,
+  }));
+}
+
+function normalizeMemberWeights(rounds: Round[]): Round[] {
+  return rounds.map((round) => ({
+    ...round,
+    members: round.members.map((member) => ({ ...member, weight: 1 })),
+  }));
+}
+
+function resolveTreasurerId(rounds: Round[], treasurerId: string | null | undefined): string | null {
+  if (!treasurerId) return null;
+
+  const hasNamedTreasurer = rounds.some((round) =>
+    round.members.some((member) => member.id === treasurerId && member.name.trim().length > 0),
+  );
+
+  return hasNamedTreasurer ? treasurerId : null;
+}
+
 interface SettlementStore extends SettlementState {
   addRound: () => void;
   removeRound: (roundId: string) => void;
@@ -46,7 +70,7 @@ export const useSettlementStore = create<SettlementStore>()(
       activeRoundId: firstRoundId,
       settings: {
         roundUnit: fixedRoundUnit,
-        treasurerId: initialMembers[2].id,
+        treasurerId: null,
         account: "카카오뱅크 3333-01-1234567",
       },
       addRound: () =>
@@ -54,7 +78,7 @@ export const useSettlementStore = create<SettlementStore>()(
           const baseMembers = state.rounds[0]?.members ?? [];
           const id = makeId();
           return {
-            rounds: [
+            rounds: renumberRounds([
               ...state.rounds,
               {
                 id,
@@ -64,14 +88,14 @@ export const useSettlementStore = create<SettlementStore>()(
                 servicePct: 0,
                 members: baseMembers.map((member) => ({ ...member, weight: 1, extra: 0 })),
               },
-            ],
+            ]),
             activeRoundId: id,
           };
         }),
       removeRound: (roundId) =>
         set((state) => {
           if (state.rounds.length === 1) return state;
-          const rounds = state.rounds.filter((round) => round.id !== roundId);
+          const rounds = renumberRounds(state.rounds.filter((round) => round.id !== roundId));
           return {
             rounds,
             activeRoundId: state.activeRoundId === roundId ? rounds[0].id : state.activeRoundId,
@@ -132,12 +156,20 @@ export const useSettlementStore = create<SettlementStore>()(
       }),
       merge: (persisted, current) => {
         const persistedState = persisted as Partial<SettlementState> | undefined;
+        const rounds = renumberRounds(normalizeMemberWeights(persistedState?.rounds ?? current.rounds));
+        const treasurerId = resolveTreasurerId(
+          rounds,
+          persistedState?.settings?.treasurerId ?? current.settings.treasurerId,
+        );
+
         return {
           ...current,
           ...persistedState,
+          rounds,
           settings: {
             ...current.settings,
             ...persistedState?.settings,
+            treasurerId,
             roundUnit: fixedRoundUnit,
           },
         };

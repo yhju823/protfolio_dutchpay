@@ -1,6 +1,7 @@
 "use client";
 
 import { formatKRW } from "@/lib/format";
+import { MakerFooter } from "@/components/ui/MakerFooter";
 import type { SettlementResult, SettlementState } from "@/types/settlement";
 
 interface SummaryViewProps {
@@ -154,6 +155,7 @@ export function SummaryView({ result, state, onClose }: SummaryViewProps) {
               ))}
             </div>
             <p className="text-center">— 오늘도 잘 마셨습니다 :) —</p>
+            <MakerFooter className="mt-2" />
           </footer>
           <div className="receipt-cut mt-4 h-px" />
         </section>
