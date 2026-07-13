@@ -7,9 +7,10 @@ interface NumberInputProps {
   suffix?: string;
   className?: string;
   placeholder?: string;
+  ariaLabel?: string;
 }
 
-export function NumberInput({ value, onChange, label, suffix, className = "", placeholder }: NumberInputProps) {
+export function NumberInput({ value, onChange, label, suffix, className = "", placeholder, ariaLabel }: NumberInputProps) {
   return (
     <label className={`block ${className}`}>
       {label ? <span className="mb-2 block text-xs font-semibold text-[color:var(--ink-dim)]">{label}</span> : null}
@@ -17,6 +18,7 @@ export function NumberInput({ value, onChange, label, suffix, className = "", pl
         <input
           className="focus-ring min-h-11 w-full bg-transparent py-2 text-right text-[color:var(--ink)] outline-none placeholder:font-sans placeholder:text-[color:var(--ink-dim)]"
           inputMode="numeric"
+          aria-label={ariaLabel}
           value={formatNumberInput(value)}
           placeholder={placeholder}
           onChange={(event) => onChange(parseNumber(event.target.value))}

@@ -3,18 +3,12 @@
 import { Sheet } from "@/components/ui/Sheet";
 import { TextInput } from "@/components/ui/TextInput";
 import { useSettlementStore } from "@/store/useSettlementStore";
+import { getTreasurerOptions } from "./treasurerOptions";
 
 export function SettleOptions() {
-  const { rounds, settings, setTreasurer, setAccount } = useSettlementStore();
-  const members = rounds.flatMap((round) => round.members);
-  const uniqueMembers = Array.from(
-    new Map(
-      members
-        .filter((member) => member.name.trim().length > 0)
-        .map((member) => [member.id, member]),
-    ).values(),
-  );
-  const selectedTreasurerId = uniqueMembers.some((member) => member.id === settings.treasurerId)
+  const { people, settings, setTreasurer, setAccount } = useSettlementStore();
+  const treasurerOptions = getTreasurerOptions(people, settings.treasurerId);
+  const selectedTreasurerId = people.some((person) => person.id === settings.treasurerId)
     ? settings.treasurerId
     : "";
 
@@ -31,9 +25,9 @@ export function SettleOptions() {
             onChange={(event) => setTreasurer(event.target.value || null)}
           >
             <option value="">지정 안 함</option>
-            {uniqueMembers.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}
+            {treasurerOptions.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name.trim() || "이름 없음"}
               </option>
             ))}
           </select>

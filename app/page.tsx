@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { AttendeeCard } from "@/components/attendee/AttendeeCard";
 import { StoreTotalCard } from "@/components/input/StoreTotalCard";
-import { MemberList } from "@/components/member/MemberList";
 import { ResultSheet } from "@/components/result/ResultSheet";
 import { RoundTabs } from "@/components/round/RoundTabs";
 import { SettleOptions } from "@/components/settle/SettleOptions";
@@ -42,7 +42,7 @@ export default function Home() {
   const memberCount = result.perMember.length;
   const suggestedAmount = result.perMember.find((member) => !member.isTreasurer)?.finalAmount ?? result.perMember[0]?.finalAmount ?? 0;
   const activeRound = state.rounds.find((round) => round.id === state.activeRoundId) ?? state.rounds[0];
-  const activeCount = activeRound?.members.filter((member) => member.weight > 0).length ?? memberCount;
+  const activeCount = activeRound?.participants.filter((participant) => participant.present).length ?? memberCount;
   const receiptNo = `No.${new Date().getMonth() + 1}${new Date().getDate()}`;
 
   return (
@@ -90,7 +90,7 @@ export default function Home() {
           show: { transition: { staggerChildren: 0.06 } },
         }}
       >
-        {[RoundTabs, StoreTotalCard, MemberList, SettleOptions].map((Component, index) => (
+        {[RoundTabs, StoreTotalCard, AttendeeCard, SettleOptions].map((Component, index) => (
           <motion.section
             key={index}
             variants={{

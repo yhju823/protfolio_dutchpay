@@ -25,7 +25,7 @@ function compactNumber(value: number): string {
 function getDensity(count: number): {
   panelPadding: string;
   rowPadding: string;
-  bodyText: string;
+  formulaText: string;
   titleText: string;
   gap: string;
 } {
@@ -33,7 +33,7 @@ function getDensity(count: number): {
     return {
       panelPadding: "p-4",
       rowPadding: "py-1.5",
-      bodyText: "text-[12px]",
+      formulaText: "text-[9px]",
       titleText: "text-lg",
       gap: "gap-2",
     };
@@ -42,7 +42,7 @@ function getDensity(count: number): {
     return {
       panelPadding: "p-5",
       rowPadding: "py-2",
-      bodyText: "text-[13px]",
+      formulaText: "text-[10px]",
       titleText: "text-xl",
       gap: "gap-3",
     };
@@ -50,7 +50,7 @@ function getDensity(count: number): {
   return {
     panelPadding: "p-6",
     rowPadding: "py-2.5",
-    bodyText: "text-sm",
+    formulaText: "text-[10px]",
     titleText: "text-2xl",
     gap: "gap-4",
   };
@@ -111,28 +111,30 @@ export function SummaryView({ result, state, onClose }: SummaryViewProps) {
             <div className={`grid ${density.gap}`}>
               {visibleMembers.map((member) => {
                 const formula = member.breakdown.map((share) => compactNumber(share.amount)).join(" + ");
+                const showFormula = member.breakdown.length > 1;
                 return (
                   <div
                     key={member.memberId}
-                    className={`grid grid-cols-[52px_minmax(0,1fr)] gap-2 border-b border-dashed border-[color:var(--line)] last:border-b-0 ${density.rowPadding}`}
+                    className={`border-b border-dashed border-[color:var(--line)] last:border-b-0 ${density.rowPadding}`}
                   >
-                    <div className="min-w-0">
-                      <p className="truncate font-bold">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="min-w-0 truncate font-bold">
                         {member.name}
+                        {member.isTreasurer ? (
+                          <span className="ml-2 inline-block rounded-full bg-white/[.08] px-2 py-0.5 align-middle text-[10px] text-[color:var(--text-dim)]">
+                            총무
+                          </span>
+                        ) : null}
                       </p>
-                      {member.isTreasurer ? (
-                        <span className="mt-1 inline-block rounded-full bg-white/[.08] px-2 py-0.5 text-[10px] text-[color:var(--text-dim)]">
-                          총무
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className={`${density.bodyText} display-font leading-6 text-[color:var(--ink-dim)]`}>
-                      <span>{formula}</span>
-                      <span className="mx-1 text-[color:var(--line)]">=</span>
-                      <span className="font-medium text-[color:var(--stamp)]">
+                      <span className="display-font shrink-0 font-medium text-[color:var(--stamp)]">
                         {compactNumber(member.finalAmount)}
                       </span>
-                    </p>
+                    </div>
+                    {showFormula ? (
+                      <p className={`${density.formulaText} display-font mt-1 text-right leading-4 text-[color:var(--ink-dim)]`}>
+                        {formula} = {compactNumber(member.finalAmount)}
+                      </p>
+                    ) : null}
                   </div>
                 );
               })}
@@ -144,6 +146,12 @@ export function SummaryView({ result, state, onClose }: SummaryViewProps) {
               <span>합계</span>
               <span className="text-lg font-medium text-[color:var(--stamp)]">{formatKRW(result.grandTotal)}</span>
             </div>
+            {result.shortfall > 0 ? (
+              <div className="display-font mb-3 grid grid-cols-[1fr_auto] items-baseline font-black text-[color:var(--stamp)]">
+                <span>미배정</span>
+                <span>{formatKRW(result.shortfall)}</span>
+              </div>
+            ) : null}
             {account ? <p className="truncate">▶ 입금 : {account}</p> : null}
             <div className="my-4 flex h-9 items-end justify-center gap-[3px]" aria-hidden="true">
               {Array.from({ length: 28 }).map((_, index) => (

@@ -1,6 +1,6 @@
 "use client";
 
-import { MouseEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { SummaryView } from "@/components/summary/SummaryView";
@@ -29,9 +29,13 @@ export function ResultSheet({ result }: { result: SettlementResult }) {
   const collectedTotal = result.perMember.reduce((sum, member) => sum + member.finalAmount, 0);
   const memberCount = result.perMember.length;
   const suggestedAmount = result.perMember.find((member) => !member.isTreasurer)?.finalAmount ?? result.perMember[0]?.finalAmount ?? 0;
+  const balanceText = result.roundedExtra > 0
+    ? `올림 초과 ${formatKRW(result.roundedExtra)}`
+    : result.shortfall > 0
+      ? `미배정 ${formatKRW(result.shortfall)}`
+      : "합계 일치";
 
-  const copyShareText = async (event?: MouseEvent<HTMLButtonElement>) => {
-    event?.stopPropagation();
+  const copyShareText = async () => {
     const text = createShareText(state, result);
     if (navigator.share) {
       try {
@@ -53,15 +57,18 @@ export function ResultSheet({ result }: { result: SettlementResult }) {
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1, height: expanded ? "auto" : 94 }}
         transition={{ type: "spring", stiffness: 260, damping: 26 }}
-        onClick={() => setExpanded((value) => !value)}
-        role="button"
-        tabIndex={0}
       >
         <div className="receipt-cut mb-2 h-px" />
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <div className="min-w-0">
+          <button
+            type="button"
+            className="focus-ring min-w-0 text-left"
+            aria-expanded={expanded}
+            aria-controls="settlement-details"
+            onClick={() => setExpanded((value) => !value)}
+          >
             <p className="display-font text-[11px] text-[color:var(--ink-dim)]">
-              10원 올림 · {memberCount}명
+              10원 올림 · {memberCount}명 <span aria-hidden="true">{expanded ? "▾" : "▴"}</span>
             </p>
             <p className="mt-1 truncate">
               <span className="text-sm font-bold text-[color:var(--ink-dim)]">1인당 </span>
@@ -70,15 +77,12 @@ export function ResultSheet({ result }: { result: SettlementResult }) {
                 className="display-font text-lg font-medium text-[color:var(--stamp)]"
               />
             </p>
-          </div>
+          </button>
           <div className="flex gap-2">
             <Button
               variant="ghost"
               className="px-3"
-              onClick={(event) => {
-                event.stopPropagation();
-                setShowSummary(true);
-              }}
+              onClick={() => setShowSummary(true)}
             >
               정산표 보기
             </Button>
@@ -88,6 +92,7 @@ export function ResultSheet({ result }: { result: SettlementResult }) {
           </div>
         </div>
         <motion.div
+          id="settlement-details"
           className="overflow-hidden"
           animate={{ height: expanded ? "auto" : 0, opacity: expanded ? 1 : 0 }}
           transition={{ duration: 0.22 }}
@@ -95,7 +100,9 @@ export function ResultSheet({ result }: { result: SettlementResult }) {
           <div className="mt-4 border-t border-dashed border-[color:var(--line)] pt-3">
             <div className="mb-3 flex items-center justify-between text-xs text-[color:var(--ink-dim)]">
               <span>전체 합계 {formatKRW(collectedTotal)}</span>
-              <span>{result.roundedExtra > 0 ? `올림 초과 ${formatKRW(result.roundedExtra)}` : "합계 일치"}</span>
+              <span className={result.shortfall > 0 ? "font-black text-[color:var(--stamp)]" : ""}>
+                {balanceText}
+              </span>
             </div>
             <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
               {result.perMember.map((member) => (

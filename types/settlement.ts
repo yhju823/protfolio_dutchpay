@@ -1,7 +1,11 @@
-export interface Member {
+export interface Person {
   id: string;
   name: string;
-  weight: number;
+}
+
+export interface RoundParticipant {
+  personId: string;
+  present: boolean;
   extra: number;
 }
 
@@ -11,7 +15,7 @@ export interface Round {
   storeName: string;
   total: number;
   servicePct: number;
-  members: Member[];
+  participants: RoundParticipant[];
 }
 
 export type RoundUnit = 0 | 10 | 1000;
@@ -23,6 +27,7 @@ export interface Settings {
 }
 
 export interface SettlementState {
+  people: Person[];
   rounds: Round[];
   activeRoundId: string;
   settings: Settings;
@@ -54,5 +59,6 @@ export interface SettlementResult {
   grandTotal: number;
   perMember: MemberResult[];
   roundedExtra: number;
+  shortfall: number;
   rounds: RoundSummary[];
 }

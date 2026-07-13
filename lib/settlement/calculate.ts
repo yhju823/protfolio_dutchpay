@@ -1,6 +1,6 @@
 import type {
-  Member,
   MemberResult,
+  Person,
   Round,
   Settings,
   SettlementResult,
@@ -16,22 +16,23 @@ function displayRoundName(round: Round): string {
   return round.storeName.trim() || round.name;
 }
 
-function activeMembers(members: Member[]): Member[] {
-  return members.filter((member) => member.weight > 0);
+interface CalculationMember {
+  id: string;
+  name: string;
+  extra: number;
 }
 
-function allocateCommon(total: number, members: Member[], treasurerId: string | null): Map<string, number> {
+function allocateCommon(total: number, members: CalculationMember[], treasurerId: string | null): Map<string, number> {
   const allocations = new Map<string, number>();
-  const weightSum = members.reduce((sum, member) => sum + member.weight, 0);
 
-  if (members.length === 0 || weightSum <= 0 || total <= 0) {
+  if (members.length === 0 || total <= 0) {
     members.forEach((member) => allocations.set(member.id, 0));
     return allocations;
   }
 
   let allocated = 0;
   members.forEach((member) => {
-    const share = Math.round((total * member.weight) / weightSum);
+    const share = Math.round(total / members.length);
     allocations.set(member.id, share);
     allocated += share;
   });
@@ -74,9 +75,16 @@ function subtractAdjustment(results: MemberResult[], treasurerId: string, adjust
   return adjusted;
 }
 
-export function calculateRound(round: Round, settings: Settings): MemberResult[] {
+export function calculateRound(round: Round, people: Person[], settings: Settings): MemberResult[] {
   const total = serviceTotal(round);
-  const members = activeMembers(round.members);
+  const peopleById = new Map(people.map((person) => [person.id, person]));
+  const members = round.participants
+    .filter((participant) => participant.present)
+    .map((participant) => ({
+      id: participant.personId,
+      name: peopleById.get(participant.personId)?.name ?? "",
+      extra: participant.extra,
+    }));
   const extraSum = members.reduce((sum, member) => sum + Math.max(0, Math.round(member.extra)), 0);
   const commonTotal = Math.max(0, total - extraSum);
   const common = allocateCommon(commonTotal, members, settings.treasurerId);
@@ -128,7 +136,7 @@ export function calculateAll(state: SettlementState): SettlementResult {
       total,
     });
 
-    calculateRound(round, state.settings).forEach((result) => {
+    calculateRound(round, state.people, state.settings).forEach((result) => {
       collectedTotal += result.finalAmount;
       const breakdown = {
         roundId: round.id,
@@ -151,6 +159,7 @@ export function calculateAll(state: SettlementState): SettlementResult {
     grandTotal,
     perMember: Array.from(perMember.values()).sort((a, b) => b.finalAmount - a.finalAmount),
     roundedExtra: Math.max(0, collectedTotal - grandTotal),
+    shortfall: Math.max(0, grandTotal - collectedTotal),
     rounds,
   };
 }

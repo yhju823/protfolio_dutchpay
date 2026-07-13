@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { calculateAll, calculateRound } from "./calculate";
-import type { Round, Settings, SettlementState } from "@/types/settlement";
+import type { Person, Round, Settings, SettlementState } from "@/types/settlement";
+
+const people: Person[] = [
+  { id: "a", name: "A" },
+  { id: "b", name: "B" },
+  { id: "c", name: "C" },
+];
 
 const settings = (treasurerId: string | null = "c", roundUnit: 0 | 10 | 1000 = 10): Settings => ({
   roundUnit,
@@ -14,50 +20,51 @@ const round = (patch: Partial<Round> = {}): Round => ({
   storeName: "테스트",
   total: 47000,
   servicePct: 0,
-  members: [
-    { id: "a", name: "A", weight: 1, extra: 0 },
-    { id: "b", name: "B", weight: 1, extra: 0 },
-    { id: "c", name: "C", weight: 1, extra: 0 },
-  ],
+  participants: people.map((person) => ({ personId: person.id, present: true, extra: 0 })),
+  ...patch,
+});
+
+const state = (rounds: Round[], patch: Partial<SettlementState> = {}): SettlementState => ({
+  people,
+  rounds,
+  activeRoundId: rounds[0].id,
+  settings: settings("a", 0),
   ...patch,
 });
 
 describe("settlement calculation", () => {
   it("keeps a 47,000 KRW split across 3 people exact with 10 KRW rounding", () => {
-    const result = calculateRound(round(), settings("c", 10));
+    const result = calculateRound(round(), people, settings("c", 10));
 
     expect(result.reduce((sum, member) => sum + member.finalAmount, 0)).toBe(47000);
     expect(result.find((member) => member.memberId === "c")?.isTreasurer).toBe(true);
   });
 
-  it("applies weights", () => {
+  it("splits the common amount equally between present people", () => {
+    const fourPeople = [...people, { id: "d", name: "D" }];
     const result = calculateRound(
       round({
         total: 40000,
-        members: [
-          { id: "a", name: "A", weight: 2, extra: 0 },
-          { id: "b", name: "B", weight: 1, extra: 0 },
-          { id: "c", name: "C", weight: 1, extra: 0 },
-        ],
+        participants: fourPeople.map((person) => ({ personId: person.id, present: true, extra: 0 })),
       }),
+      fourPeople,
       settings("a", 0),
     );
 
-    expect(result.find((member) => member.memberId === "a")?.finalAmount).toBe(20000);
-    expect(result.find((member) => member.memberId === "b")?.finalAmount).toBe(10000);
-    expect(result.find((member) => member.memberId === "c")?.finalAmount).toBe(10000);
+    expect(result.map((member) => member.finalAmount)).toEqual([10000, 10000, 10000, 10000]);
   });
 
-  it("adds member-specific extras", () => {
+  it("adds participant-specific extras", () => {
     const result = calculateRound(
       round({
         total: 40000,
-        members: [
-          { id: "a", name: "A", weight: 1, extra: 0 },
-          { id: "b", name: "B", weight: 1, extra: 0 },
-          { id: "c", name: "C", weight: 1, extra: 10000 },
+        participants: [
+          { personId: "a", present: true, extra: 0 },
+          { personId: "b", present: true, extra: 0 },
+          { personId: "c", present: true, extra: 10000 },
         ],
       }),
+      people,
       settings("a", 0),
     );
 
@@ -66,18 +73,15 @@ describe("settlement calculation", () => {
   });
 
   it("applies service percentage", () => {
-    const result = calculateRound(round({ total: 30000, servicePct: 10 }), settings("a", 0));
+    const result = calculateRound(round({ total: 30000, servicePct: 10 }), people, settings("a", 0));
 
     expect(result.reduce((sum, member) => sum + member.finalAmount, 0)).toBe(33000);
   });
 
   it("reports rounded extra when there is no treasurer", () => {
-    const state: SettlementState = {
-      rounds: [round()],
-      activeRoundId: "r1",
-      settings: settings(null, 1000),
-    };
-    const result = calculateAll(state);
+    const result = calculateAll(
+      state([round()], { settings: settings(null, 1000) }),
+    );
 
     expect(result.roundedExtra).toBeGreaterThan(0);
     expect(result.perMember.reduce((sum, member) => sum + member.finalAmount, 0)).toBeGreaterThan(
@@ -85,55 +89,45 @@ describe("settlement calculation", () => {
     );
   });
 
-  it("combines multiple rounds by member", () => {
-    const state: SettlementState = {
-      rounds: [
-        round({ id: "r1", total: 30000 }),
-        round({
-          id: "r2",
-          total: 20000,
-          members: [
-            { id: "a", name: "A", weight: 1, extra: 0 },
-            { id: "b", name: "B", weight: 1, extra: 0 },
-          ],
-        }),
-      ],
-      activeRoundId: "r1",
-      settings: settings("a", 0),
-    };
-    const result = calculateAll(state);
+  it("excludes absent people from a round", () => {
+    const result = calculateRound(
+      round({
+        total: 20000,
+        participants: [
+          { personId: "a", present: true, extra: 0 },
+          { personId: "b", present: true, extra: 0 },
+          { personId: "c", present: false, extra: 0 },
+        ],
+      }),
+      people,
+      settings("a", 0),
+    );
 
-    expect(result.grandTotal).toBe(50000);
-    expect(result.perMember.find((member) => member.memberId === "a")?.finalAmount).toBe(20000);
-    expect(result.perMember.find((member) => member.memberId === "b")?.finalAmount).toBe(20000);
-    expect(result.perMember.find((member) => member.memberId === "c")?.finalAmount).toBe(10000);
-    expect(result.rounds).toHaveLength(2);
+    expect(result.map((member) => member.memberId)).toEqual(["a", "b"]);
+    expect(result.map((member) => member.finalAmount)).toEqual([10000, 10000]);
   });
 
-  it("returns per-round breakdown only for attended rounds and keeps member totals exact", () => {
-    const state: SettlementState = {
-      rounds: [
+  it("combines the same person across attended rounds by personId", () => {
+    const result = calculateAll(
+      state([
         round({ id: "r1", name: "1차", storeName: "주랑해", total: 30000 }),
         round({
           id: "r2",
           name: "2차",
           storeName: "할맥",
           total: 20000,
-          members: [
-            { id: "a", name: "A", weight: 1, extra: 0 },
-            { id: "b", name: "B", weight: 1, extra: 0 },
-            { id: "c", name: "C", weight: 0, extra: 0 },
+          participants: [
+            { personId: "a", present: true, extra: 0 },
+            { personId: "b", present: true, extra: 0 },
+            { personId: "c", present: false, extra: 0 },
           ],
         }),
-      ],
-      activeRoundId: "r1",
-      settings: settings("a", 0),
-    };
-
-    const result = calculateAll(state);
+      ]),
+    );
     const a = result.perMember.find((member) => member.memberId === "a");
     const c = result.perMember.find((member) => member.memberId === "c");
 
+    expect(result.perMember).toHaveLength(3);
     expect(a?.breakdown.map((share) => share.roundName)).toEqual(["주랑해", "할맥"]);
     expect(c?.breakdown.map((share) => share.roundName)).toEqual(["주랑해"]);
     result.perMember.forEach((member) => {
@@ -142,34 +136,46 @@ describe("settlement calculation", () => {
     expect(result.perMember.reduce((sum, member) => sum + member.finalAmount, 0)).toBe(result.grandTotal);
   });
 
-  it("handles one member, zero totals, and weight 0 participants", () => {
+  it("uses the current shared-list name in results", () => {
+    const renamedPeople = people.map((person) =>
+      person.id === "a" ? { ...person, name: "민수" } : person,
+    );
+    const result = calculateAll(state([round()], { people: renamedPeople }));
+
+    expect(result.perMember.find((member) => member.memberId === "a")?.name).toBe("민수");
+  });
+
+  it("handles zero totals and rounds with no attendees", () => {
     const result = calculateRound(
       round({
         total: 0,
-        members: [
-          { id: "a", name: "A", weight: 1, extra: 0 },
-          { id: "b", name: "B", weight: 0, extra: 0 },
-        ],
+        participants: people.map((person) => ({ personId: person.id, present: false, extra: 0 })),
       }),
+      people,
       settings("a", 10),
     );
 
-    expect(result).toHaveLength(1);
-    expect(result[0].finalAmount).toBe(0);
+    expect(result).toEqual([]);
   });
 
-  it("rolls excess rounding adjustment to other members when treasurer share is too small", () => {
-    const result = calculateRound(
-      round({
-        total: 104,
-        members: [
-          { id: "a", name: "A", weight: 100, extra: 0 },
-          { id: "b", name: "B", weight: 100, extra: 0 },
-          { id: "c", name: "C", weight: 1, extra: 0 },
-        ],
-      }),
-      settings("c", 1000),
+  it("reports a shortfall when a paid round has no attendees", () => {
+    const result = calculateAll(
+      state([
+        round({ id: "r1", total: 30000 }),
+        round({
+          id: "r2",
+          total: 20000,
+          participants: people.map((person) => ({ personId: person.id, present: false, extra: 0 })),
+        }),
+      ]),
     );
+
+    expect(result.shortfall).toBe(20000);
+    expect(result.roundedExtra).toBe(0);
+  });
+
+  it("rolls excess rounding adjustment to other people when treasurer share is too small", () => {
+    const result = calculateRound(round({ total: 104 }), people, settings("c", 1000));
 
     expect(result.find((member) => member.memberId === "c")?.finalAmount).toBe(0);
     expect(result.reduce((sum, member) => sum + member.finalAmount, 0)).toBe(104);
